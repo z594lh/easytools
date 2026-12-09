@@ -1,7 +1,6 @@
 # Cloudflare Pages 配置
-# 部署前把 KV 的 id 替换为真实命名空间 ID：
-#   npx wrangler kv namespace create SEAL_KV
-# 本地开发可直接使用：npx wrangler pages dev .
+# KV 命名空间 SEAL_KV 已创建，id 如下；如更换账号需重新创建并替换。
+# 本地开发：npx wrangler pages dev .
 
 name = "easytools"
 compatibility_date = "2025-01-01"
@@ -9,4 +8,4 @@ pages_build_output_dir = "."
 
 [[kv_namespaces]]
 binding = "SEAL_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "c74417daff34407195df897635e1cdf4"
