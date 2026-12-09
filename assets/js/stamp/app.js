@@ -41,6 +41,7 @@ const els = {
   sealChange: $("seal-change"),
   sealRemove: $("seal-remove"),
   sealCode: $("seal-code"),
+  sealRemember: $("seal-remember"),
   sealLoad: $("seal-load"),
   sealSave: $("seal-save"),
   sealStatus: $("seal-status"),
@@ -483,7 +484,50 @@ function readCode() {
   return code;
 }
 
-async function loadSealByCode() {
+const CODE_KEY = "easytools.pdfStamp.sealCode";
+const REMEMBER_KEY = "easytools.pdfStamp.remember";
+
+function readStored(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStored(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    /* 隐私模式下无法写入，忽略 */
+  }
+}
+
+function removeStored(key) {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    /* 忽略 */
+  }
+}
+
+function rememberCode(code) {
+  if (els.sealRemember.checked) writeStored(CODE_KEY, code);
+  else removeStored(CODE_KEY);
+}
+
+function restoreSealCode() {
+  if (readStored(REMEMBER_KEY) === "0") {
+    els.sealRemember.checked = false;
+    return;
+  }
+  const code = readStored(CODE_KEY);
+  if (!code) return;
+  els.sealCode.value = code;
+  loadSealByCode({ auto: true });
+}
+
+async function loadSealByCode({ auto = false } = {}) {
   if (sealBusy) return;
   const code = readCode();
   if (!code) return;
@@ -498,8 +542,10 @@ async function loadSealByCode() {
     const bytes = new Uint8Array(await response.arrayBuffer());
     const mime = dataUrl.slice(5, dataUrl.indexOf(";")) || "image/png";
     await applySealSource({ bytes, mime, name: "默认印章", url: dataUrl });
+    rememberCode(code);
   } catch (error) {
-    setSealStatus(error.message, "error");
+    if (auto) setSealStatus("");
+    else setSealStatus(error.message, "error");
   } finally {
     sealBusy = false;
     els.sealLoad.disabled = false;
@@ -519,7 +565,13 @@ async function saveSealByCode() {
   try {
     const dataUrl = await bytesToDataUrl(state.seal.bytes, state.seal.mime);
     await saveDefaultSeal(code, dataUrl);
-    setSealStatus("已保存，下次输入相同安全码即可读取。", "ok");
+    rememberCode(code);
+    setSealStatus(
+      els.sealRemember.checked
+        ? "已保存；安全码已记住，下次打开会自动读取。"
+        : "已保存，下次输入相同安全码即可读取。",
+      "ok"
+    );
   } catch (error) {
     setSealStatus(error.message, "error");
   } finally {
@@ -712,9 +764,21 @@ function bindEvents() {
 
   els.pageCustom.addEventListener("input", updateSummary);
 
-  els.sealLoad.addEventListener("click", loadSealByCode);
+  els.sealLoad.addEventListener("click", () => loadSealByCode());
   els.sealSave.addEventListener("click", saveSealByCode);
   els.sealCode.addEventListener("input", () => setSealStatus(""));
+  els.sealRemember.addEventListener("change", () => {
+    if (els.sealRemember.checked) {
+      removeStored(REMEMBER_KEY);
+      const code = els.sealCode.value.trim();
+      if (code.length >= 6) writeStored(CODE_KEY, code);
+      setSealStatus("");
+    } else {
+      writeStored(REMEMBER_KEY, "0");
+      removeStored(CODE_KEY);
+      setSealStatus("已关闭安全码记忆。", "ok");
+    }
+  });
 
   els.run.addEventListener("click", run);
 
@@ -729,3 +793,4 @@ renderZoom();
 updatePageUI();
 updateSummary();
 bindEvents();
+restoreSealCode();
