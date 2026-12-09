@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>批量重命名 · EasyTools</title>
+  <meta name="description" content="在线批量重命名：插入编号、替换、删除、智能识别、自定义命名，支持直接修改本地文件名或打包下载 ZIP。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f6bfa'/%3E%3Cpath d='M9 11h14M9 16h9M9 21h6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/rename.css">
+</head>
+<body class="tool-page">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h10M4 17h7"/>
+          </svg>
+        </span>
+        <span>EasyTools</span>
+      </a>
+      <nav class="crumbs" aria-label="面包屑">
+        <a href="/">工具箱</a>
+        <span class="sep">/</span>
+        <span class="current">批量重命名</span>
+      </nav>
+      <div class="header-right">
+        <span class="badge badge-ok">本地处理 · 文件不上传</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="rename-main">
+    <section class="tool-intro">
+      <div class="intro-main">
+        <span class="intro-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 5h9M4 10h6M4 19h7"/><path d="M15 13l4 4-4 4"/><path d="M19 17H9"/>
+          </svg>
+        </span>
+        <div class="intro-text">
+          <h1>批量重命名</h1>
+          <p>插入编号、查找替换、删除文本与自定义命名，直接在本地文件夹改名，或打包下载。</p>
+        </div>
+      </div>
+      <div class="intro-tags" aria-hidden="true">
+        <span>插入编号</span>
+        <span>查找替换</span>
+        <span>智能识别</span>
+      </div>
+    </section>
+
+    <div id="compat" class="notice" hidden>
+      <strong>兼容提示：</strong>
+      <span>当前浏览器不支持直接修改本地文件夹，已切换为 ZIP 下载模式。使用最新版 Chrome / Edge 可在原文件夹中直接重命名。</span>
+    </div>
+
+    <div class="workspace">
+      <section class="panel files-panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>文件列表</h2>
+            <span class="sub" id="file-count">尚未添加文件</span>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="link-btn" id="select-all">全选</button>
+            <button type="button" class="link-btn" id="select-none">全不选</button>
+          </div>
+        </div>
+
+        <div class="file-toolbar">
+          <button type="button" class="btn btn-primary" id="pick-folder">打开文件夹</button>
+          <button type="button" class="btn" id="pick-files">选择文件</button>
+          <button type="button" class="btn btn-ghost" id="pick-dir" hidden>选择整个文件夹</button>
+          <div class="toolbar-right">
+            <label class="inline-field">文件类型
+              <input type="text" id="pattern" value="*.*" spellcheck="false" title="例如 *.silk;*.txt，留空表示全部">
+            </label>
+            <label class="check-inline"><input type="checkbox" id="recursive">含子文件夹</label>
+          </div>
+        </div>
+
+        <div class="source-bar" id="source-bar" hidden>
+          <span class="source-name" id="source-name"></span>
+          <span class="source-mode" id="source-mode"></span>
+        </div>
+
+        <div class="table-wrap" id="table-wrap">
+          <div class="file-table" id="file-table" hidden>
+            <div class="file-head">
+              <span class="col-check"></span>
+              <span class="col-name">原文件名</span>
+              <span class="col-arrow"></span>
+              <span class="col-name">新文件名</span>
+              <span class="col-status">状态</span>
+            </div>
+            <div class="file-body" id="file-body"></div>
+          </div>
+
+          <div class="empty-state" id="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+                <path d="M9 13h6M12 10v6"/>
+              </svg>
+            </div>
+            <p id="empty-title">拖入文件，或点击“打开文件夹”开始</p>
+            <p class="empty-sub">Chrome / Edge 可直接原地重命名；其他浏览器会生成改名后的 ZIP 下载。</p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel rules-panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>重命名规则</h2>
+            <span class="sub">按列表顺序自上而下执行</span>
+          </div>
+        </div>
+        <div class="rule-list" id="rule-list"></div>
+        <div class="rule-add">
+          <select id="rule-type" aria-label="规则类型"></select>
+          <button type="button" class="btn" id="add-rule">＋ 添加规则</button>
+        </div>
+      </aside>
+    </div>
+
+    <div class="action-bar">
+      <div class="save-mode">
+        <span class="save-label">保存方式</span>
+        <label class="radio"><input type="radio" name="save-mode" value="rename" checked>覆盖原文件</label>
+        <label class="radio"><input type="radio" name="save-mode" value="copy">另存为副本</label>
+        <span class="mode-hint" id="mode-hint">直接在原文件夹修改文件名</span>
+      </div>
+      <div class="action-right">
+        <span class="summary" id="summary">请先添加文件</span>
+        <button type="button" class="btn btn-ghost" id="undo" hidden>↶ 撤销</button>
+        <button type="button" class="btn btn-primary btn-lg" id="run" disabled>开始重命名</button>
+      </div>
+    </div>
+  </main>
+
+  <input type="file" id="file-input" multiple hidden>
+  <input type="file" id="dir-input" webkitdirectory hidden>
+
+  <dialog id="app-dialog" class="app-dialog">
+    <div class="dialog-card">
+      <h3 class="dialog-title" id="dialog-title"></h3>
+      <div class="dialog-body" id="dialog-body"></div>
+      <div class="dialog-actions" id="dialog-actions"></div>
+    </div>
+  </dialog>
+
+  <noscript>
+    <p style="padding:24px;text-align:center;color:#6b7280;">此工具需要启用 JavaScript 才能使用。</p>
+  </noscript>
+
+  <script type="module" src="/assets/js/rename/app.js"></script>
+</body>
+</html>

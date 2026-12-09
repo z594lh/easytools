@@ -1,0 +1,10 @@
+{
+  "name": "easytools-site",
+  "private": true,
+  "type": "module",
+  "description": "浏览器本地小工具站：批量重命名、PDF 盖章",
+  "scripts": {
+    "dev": "npx wrangler pages dev .",
+    "deploy": "npx wrangler pages deploy ."
+  }
+}
