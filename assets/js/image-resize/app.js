@@ -334,6 +334,7 @@ async function run() {
   for (const item of state.images) {
     item.status = "pending";
     item.error = "";
+    item.result = null;
   }
   render();
 
