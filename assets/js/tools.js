@@ -34,6 +34,26 @@ export const TOOLS = [
     keywords: ["图片", "压缩", "缩小", "尺寸", "resize", "kb", "mb", "jpg", "png", "webp", "批量"],
   },
   {
+    id: "image-crop",
+    name: "图片裁剪",
+    description: "拖拽选区裁剪图片，支持自由裁剪与 1:1、4:3、16:9 等常用比例，全部在本地处理。",
+    href: "/image-crop/",
+    category: "image",
+    status: "live",
+    icon: "crop",
+    keywords: ["图片", "裁剪", "crop", "比例", "1:1", "16:9", "截图"],
+  },
+  {
+    id: "circle-crop",
+    name: "圆形裁剪",
+    description: "把图片裁剪成圆形头像，支持常用头像尺寸与透明背景，全部在本地处理。",
+    href: "/circle-crop/",
+    category: "image",
+    status: "live",
+    icon: "circleCrop",
+    keywords: ["圆形", "头像", "裁剪", "circle", "avatar", "透明背景", "png"],
+  },
+  {
     id: "pdf-stamp",
     name: "PDF 盖章",
     description: "上传合同，拖拽印章到目标位置，支持选择页码、批量处理与安全码默认印章。",
@@ -50,6 +70,10 @@ export const ICONS = {
     '<path d="M4 5h9M4 10h6M4 19h7"/><path d="M15 13l4 4-4 4"/><path d="M19 17H9"/>',
   resize:
     '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M8 9.5h3.4M8 9.5v3.4M16 14.5h-3.4M16 14.5v-3.4"/>',
+  crop:
+    '<path d="M7 3v14a1 1 0 0 0 1 1h13"/><path d="M3 7h14a1 1 0 0 1 1 1v13"/>',
+  circleCrop:
+    '<circle cx="12" cy="12" r="7.2"/><path d="M3.5 3.5h4M3.5 3.5v4M20.5 20.5h-4M20.5 20.5v-4"/>',
   stamp:
     '<circle cx="12" cy="12" r="7.2"/><circle cx="12" cy="12" r="3.2"/><path d="M12 4.8v1.8M12 17.4v1.8M4.8 12h1.8M17.4 12h1.8"/>',
 };
