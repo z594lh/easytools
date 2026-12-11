@@ -1,12 +1,9 @@
 /**
- * 文件预览表格渲染，包含勾选与双击手动改名。
+ * 文件预览表格：勾选、新文件名预览与手动编辑。
  */
 
-const STATUS_TEXT = {
-  ok: "待重命名",
-  unchanged: "未变化",
-  unchecked: "未选择",
-};
+const PENCIL_ICON =
+  '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10.6 2.9a1.6 1.6 0 0 1 2.3 0l.2.2a1.6 1.6 0 0 1 0 2.3l-7 7-3 .7.7-3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M9.6 4.1l2.3 2.3" stroke="currentColor" stroke-width="1.3"/></svg>';
 
 export function renderFileTable(tbody, records, rows, { onToggle, onManualName }) {
   tbody.innerHTML = "";
@@ -17,12 +14,13 @@ export function renderFileTable(tbody, records, rows, { onToggle, onManualName }
       newName: record.oldName,
       status: "ok",
       message: "",
+      note: "",
     };
 
     const row = document.createElement("div");
     row.className = "file-row";
     if (info.status === "error") row.classList.add("row-error");
-    else if (info.status === "unchanged" || info.status === "unchecked") row.classList.add("row-muted");
+    else if (info.status === "unchanged") row.classList.add("row-muted");
     if (!record.checked) row.classList.add("row-unchecked");
     row.dataset.id = record.id;
 
@@ -62,68 +60,70 @@ export function renderFileTable(tbody, records, rows, { onToggle, onManualName }
     const newName = document.createElement("span");
     newName.className = "file-name new-name";
     newName.textContent = info.newName || "";
-    attachEditor(newName, record, onManualName);
+    newName.title = record.manualName ? "手动指定，双击修改" : "双击手动修改，清空后恢复自动生成";
+    newName.addEventListener("dblclick", () => {
+      if (!record.checked) return;
+      startEdit(newCell, record, info.newName, onManualName);
+    });
     newCell.appendChild(newName);
 
-    const status = document.createElement("div");
-    status.className = "cell-status";
-    const statusText = info.status === "ok" ? STATUS_TEXT.ok : info.message || "";
-    if (info.status === "error") status.classList.add("status-error");
-    else if (info.status === "ok") status.classList.add("status-ok");
-    else status.classList.add("status-muted");
-    status.textContent = statusText;
-    status.title = statusText;
+    const noteText = info.status === "error" ? info.message : info.note;
+    if (noteText) {
+      const note = document.createElement("span");
+      note.className = `file-note${info.status === "error" ? " is-error" : ""}`;
+      note.textContent = noteText;
+      note.title = noteText;
+      newCell.appendChild(note);
+    }
 
-    row.append(checkCell, oldCell, arrow, newCell, status);
+    const editCell = document.createElement("div");
+    editCell.className = "cell-edit";
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "row-edit";
+    editButton.title = "手动编辑新文件名";
+    editButton.disabled = !record.checked;
+    editButton.innerHTML = PENCIL_ICON;
+    editButton.addEventListener("click", () => {
+      startEdit(newCell, record, info.newName, onManualName);
+    });
+    editCell.appendChild(editButton);
+
+    row.append(checkCell, oldCell, arrow, newCell, editCell);
     fragment.appendChild(row);
   }
 
   tbody.appendChild(fragment);
 }
 
-function attachEditor(span, record, onManualName) {
-  span.title = "双击手动修改，清空后恢复自动生成";
-  span.addEventListener("dblclick", () => {
-    if (span.getAttribute("contenteditable") === "true") return;
-    const original = span.textContent;
-    let cancelled = false;
+function startEdit(cell, record, currentName, onManualName) {
+  if (cell.querySelector(".name-editor")) return;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "name-editor";
+  input.value = record.manualName ?? currentName ?? "";
+  input.spellcheck = false;
+  cell.innerHTML = "";
+  cell.appendChild(input);
+  input.focus();
+  input.select();
 
-    span.setAttribute("contenteditable", "true");
-    span.classList.add("is-editing");
-    span.focus();
+  let finished = false;
+  const finish = (save) => {
+    if (finished) return;
+    finished = true;
+    const value = save ? input.value.trim() : record.manualName ?? null;
+    onManualName(record, value || null);
+  };
 
-    const range = document.createRange();
-    range.selectNodeContents(span);
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-
-    const finish = (commit) => {
-      span.removeEventListener("keydown", onKeyDown);
-      span.removeEventListener("blur", onBlur);
-      span.removeAttribute("contenteditable");
-      span.classList.remove("is-editing");
-      if (!commit) {
-        span.textContent = original;
-        return;
-      }
-      onManualName(record, span.textContent.trim() || null);
-    };
-
-    const onKeyDown = (event) => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        span.blur();
-      } else if (event.key === "Escape") {
-        event.preventDefault();
-        cancelled = true;
-        span.blur();
-      }
-    };
-
-    const onBlur = () => finish(!cancelled);
-
-    span.addEventListener("keydown", onKeyDown);
-    span.addEventListener("blur", onBlur);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finish(true);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      finish(false);
+    }
   });
+  input.addEventListener("blur", () => finish(true));
 }

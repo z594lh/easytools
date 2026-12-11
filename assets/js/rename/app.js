@@ -1,17 +1,14 @@
 /**
- * 批量重命名工具入口：状态管理、文件来源、预览渲染与交互事件。
+ * 批量重命名工具入口：状态管理、文件来源、规则面板与预览渲染。
  */
 
-import { RULE_ORDER, RULE_TITLES, createRule, planNames } from "./rules.js";
-import { renderRuleList } from "./rules-ui.js";
+import { PANELS, planNames, createRule } from "./rules.js";
+import { renderRuleList, renderAddMenu } from "./rules-ui.js";
 import { renderFileTable } from "./table.js";
-import {
-  supportsFSA,
-  pickDirectory,
-  scanDirectory,
-} from "./fsa.js";
+import { supportsFSA, pickDirectory, scanDirectory } from "./fsa.js";
 import { runFolder, undoLast, downloadZip } from "./execute.js";
 import { askConfirm, showAlert, toast } from "./dialog.js";
+import { isPdfName, readPdfInfo } from "./smart.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,17 +23,23 @@ const els = {
   sourceName: $("source-name"),
   sourceMode: $("source-mode"),
   fileCount: $("file-count"),
+  nameCount: $("name-count"),
   fileTable: $("file-table"),
   fileBody: $("file-body"),
   emptyState: $("empty-state"),
   emptyTitle: $("empty-title"),
   emptySub: document.querySelector(".empty-sub"),
   tableWrap: $("table-wrap"),
+  checkAll: $("check-all"),
   selectAll: $("select-all"),
   selectNone: $("select-none"),
+  addMore: $("add-more"),
+  clearList: $("clear-list"),
+  ruleTabs: $("rule-tabs"),
   ruleList: $("rule-list"),
-  ruleType: $("rule-type"),
   addRule: $("add-rule"),
+  ruleMenu: $("rule-menu"),
+  onlyPanel: $("only-panel"),
   summary: $("summary"),
   undo: $("undo"),
   run: $("run"),
@@ -53,14 +56,27 @@ const state = {
   rows: new Map(),
   namesByFolder: new Map(),
   rules: [],
+  activePanel: "insert",
+  onlyPanel: false,
   saveMode: "rename",
   lastUndo: null,
   busy: false,
+  smartBusy: false,
   nextId: 1,
 };
 
 let previewTimer = null;
 let reloadTimer = null;
+let smartTimer = null;
+
+function panelOf(id) {
+  return PANELS.find((panel) => panel.id === id) || PANELS[0];
+}
+
+function activeRules() {
+  if (!state.onlyPanel) return state.rules;
+  return state.rules.filter((rule) => rule.panel === state.activePanel);
+}
 
 /* ------------------------------------------------------------ 预览渲染 */
 
@@ -78,7 +94,7 @@ function refresh() {
       ? (folderKey, name) => state.namesByFolder.get(folderKey)?.has(name.toLowerCase()) ?? false
       : null;
 
-  state.rows = planNames(state.records, state.rules, {
+  state.rows = planNames(state.records, activeRules(), {
     exists,
     allowPermutation: state.source === "folder" && state.saveMode === "rename",
   });
@@ -108,9 +124,14 @@ function refresh() {
   els.emptyState.hidden = hasFiles;
   els.fileTable.hidden = !hasFiles;
   els.tableWrap.style.overflowY = hasFiles ? "auto" : "hidden";
-  els.fileCount.textContent = hasFiles
-    ? `共 ${total} 个文件 · 已选 ${checked} 个`
-    : "尚未添加文件";
+  els.fileCount.textContent = hasFiles ? `共 ${total} 个文件` : "尚未添加文件";
+  if (els.nameCount) els.nameCount.textContent = `(${checked}/${total})`;
+
+  if (els.checkAll) {
+    els.checkAll.checked = hasFiles && checked === total;
+    els.checkAll.indeterminate = checked > 0 && checked < total;
+    els.checkAll.disabled = !hasFiles;
+  }
 
   let summaryText;
   if (!hasFiles) summaryText = "请先添加文件";
@@ -125,10 +146,10 @@ function refresh() {
   const isFolder = state.source === "folder";
   const isFiles = state.source === "files";
   els.run.textContent = isFiles
-    ? "打包下载 ZIP"
+    ? "重命名并下载"
     : state.saveMode === "copy"
       ? "创建副本"
-      : "开始重命名";
+      : "重命名";
   els.run.disabled = state.busy || actionable === 0;
 
   els.undo.hidden = !state.lastUndo;
@@ -171,9 +192,10 @@ function setBusy(value) {
   els.pickFiles.disabled = value;
   els.pickDir.disabled = value;
   els.addRule.disabled = value;
-  els.ruleType.disabled = value;
   els.pattern.disabled = value;
   els.recursive.disabled = value;
+  els.addMore.disabled = value;
+  els.clearList.disabled = value;
   refresh();
 }
 
@@ -219,6 +241,7 @@ async function reloadFolder({ preserve = true } = {}) {
         pathLabel: file.pathLabel,
         parentHandle: file.parentHandle,
         file: null,
+        meta: old ? old.meta : null,
         checked: old ? old.checked : true,
         manualName: old ? old.manualName : null,
       };
@@ -228,6 +251,7 @@ async function reloadFolder({ preserve = true } = {}) {
 
     if (!files.length) toast("该文件夹中没有符合条件的文件");
     refresh();
+    scheduleSmart();
   } catch (error) {
     await showAlert("读取文件夹失败", error?.message || String(error));
   }
@@ -272,10 +296,30 @@ async function addLocalFiles(fileList, useRelative = false) {
       pathLabel,
       parentHandle: null,
       file,
+      meta: null,
       checked: true,
       manualName: null,
     };
   });
+  refresh();
+  scheduleSmart();
+}
+
+async function clearList() {
+  if (!state.records.length) return;
+  const confirmed = await askConfirm("清空列表", "将移除当前列表中的所有文件，是否继续？", {
+    okText: "清空",
+    danger: true,
+  });
+  if (!confirmed) return;
+
+  state.source = "none";
+  state.rootHandle = null;
+  state.rootName = "";
+  state.records = [];
+  state.rows = new Map();
+  state.namesByFolder = new Map();
+  state.lastUndo = null;
   refresh();
 }
 
@@ -304,26 +348,103 @@ async function handleDrop(event) {
   await addLocalFiles(transfer.files);
 }
 
-/* ------------------------------------------------------------ 规则操作 */
+/* ------------------------------------------------------------ 智能识别 */
+
+function scheduleSmart() {
+  if (!state.rules.some((rule) => rule.kind === "smart")) return;
+  const pending = state.records.filter((record) => record.checked && isPdfName(record.oldName) && !record.meta);
+  if (!pending.length) return;
+  if (smartTimer) clearTimeout(smartTimer);
+  smartTimer = setTimeout(() => {
+    smartTimer = null;
+    runSmart(pending);
+  }, 260);
+}
+
+async function readRecordBlob(record) {
+  if (record.file) return record.file;
+  if (record.parentHandle) {
+    const handle = await record.parentHandle.getFileHandle(record.oldName);
+    const file = await handle.getFile();
+    record.file = file;
+    return file;
+  }
+  throw new Error("无法读取文件");
+}
+
+async function runSmart(pending) {
+  if (state.smartBusy) return;
+  state.smartBusy = true;
+  let done = 0;
+  for (const record of pending) {
+    if (!record.meta) {
+      try {
+        const blob = await readRecordBlob(record);
+        record.meta = await readPdfInfo(blob);
+      } catch {
+        record.meta = { error: true };
+      }
+    }
+    done += 1;
+    els.summary.textContent = `正在识别 PDF 内容 ${done}/${pending.length}…`;
+  }
+  state.smartBusy = false;
+  refresh();
+}
+
+/* ------------------------------------------------------------ 规则面板 */
+
+function renderTabs() {
+  els.ruleTabs.querySelectorAll(".rule-tab").forEach((tab) => {
+    const active = tab.dataset.panel === state.activePanel;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+}
 
 function renderRules() {
-  renderRuleList(els.ruleList, state.rules, {
-    onPreview: scheduleRefresh,
-    onMove: (rule, delta) => {
-      const index = state.rules.indexOf(rule);
-      const target = index + delta;
-      if (index < 0 || target < 0 || target >= state.rules.length) return;
-      [state.rules[index], state.rules[target]] = [state.rules[target], state.rules[index]];
-      renderRules();
+  renderTabs();
+  const visible = state.rules.filter((rule) => rule.panel === state.activePanel);
+  renderRuleList(els.ruleList, visible, {
+    onChange: () => {
       scheduleRefresh();
+      scheduleSmart();
     },
     onRemove: (rule) => {
       const index = state.rules.indexOf(rule);
       if (index >= 0) state.rules.splice(index, 1);
       renderRules();
-      scheduleRefresh();
+      refresh();
+    },
+    onReorder: (sourceId, targetId, after) => {
+      const from = state.rules.findIndex((rule) => rule.id === sourceId);
+      const target = state.rules.find((rule) => rule.id === targetId);
+      if (from < 0 || !target) return;
+      const [moved] = state.rules.splice(from, 1);
+      let index = state.rules.indexOf(target);
+      if (after) index += 1;
+      state.rules.splice(index, 0, moved);
+      renderRules();
+      refresh();
     },
   });
+}
+
+function closeMenu() {
+  els.ruleMenu.hidden = true;
+  els.addRule.setAttribute("aria-expanded", "false");
+}
+
+function openMenu() {
+  renderAddMenu(els.ruleMenu, panelOf(state.activePanel).kinds, (kind) => {
+    state.rules.push(createRule(kind, state.activePanel));
+    closeMenu();
+    renderRules();
+    refresh();
+    scheduleSmart();
+  });
+  els.ruleMenu.hidden = false;
+  els.addRule.setAttribute("aria-expanded", "true");
 }
 
 /* ------------------------------------------------------------ 事件绑定 */
@@ -332,6 +453,8 @@ function bindEvents() {
   els.pickFolder.addEventListener("click", openFolder);
   els.pickFiles.addEventListener("click", () => els.fileInput.click());
   els.pickDir.addEventListener("click", () => els.dirInput.click());
+  els.addMore.addEventListener("click", () => els.fileInput.click());
+  els.clearList.addEventListener("click", clearList);
 
   els.fileInput.addEventListener("change", async () => {
     const files = Array.from(els.fileInput.files || []);
@@ -359,10 +482,40 @@ function bindEvents() {
     refresh();
   });
 
-  els.addRule.addEventListener("click", () => {
-    state.rules.push(createRule(els.ruleType.value));
+  els.checkAll.addEventListener("change", () => {
+    const next = els.checkAll.checked;
+    state.records.forEach((record) => {
+      record.checked = next;
+    });
+    refresh();
+  });
+
+  els.ruleTabs.addEventListener("click", (event) => {
+    const tab = event.target.closest(".rule-tab");
+    if (!tab) return;
+    state.activePanel = tab.dataset.panel;
     renderRules();
-    scheduleRefresh();
+    refresh();
+  });
+
+  els.addRule.addEventListener("click", () => {
+    if (els.ruleMenu.hidden) openMenu();
+    else closeMenu();
+  });
+
+  document.addEventListener("click", (event) => {
+    if (els.ruleMenu.hidden) return;
+    if (event.target.closest("#rule-menu") || event.target.closest("#add-rule")) return;
+    closeMenu();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !els.ruleMenu.hidden) closeMenu();
+  });
+
+  els.onlyPanel.addEventListener("change", () => {
+    state.onlyPanel = els.onlyPanel.checked;
+    refresh();
   });
 
   document.querySelectorAll('input[name="save-mode"]').forEach((input) => {
@@ -422,14 +575,6 @@ function bindEvents() {
 /* ------------------------------------------------------------ 初始化 */
 
 function init() {
-  for (const kind of RULE_ORDER) {
-    const option = document.createElement("option");
-    option.value = kind;
-    option.textContent = RULE_TITLES[kind];
-    els.ruleType.appendChild(option);
-  }
-  els.ruleType.value = RULE_ORDER[0];
-
   if (!supportsFSA()) {
     els.compat.hidden = false;
     els.pickFolder.hidden = true;
@@ -441,6 +586,8 @@ function init() {
     if (els.emptySub) {
       els.emptySub.textContent = "当前浏览器会将改名后的文件打包为 ZIP 下载，不会修改本地文件。";
     }
+  } else {
+    els.pickFolder.classList.add("btn-primary");
   }
 
   bindEvents();
