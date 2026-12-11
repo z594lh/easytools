@@ -2,7 +2,7 @@
  * 批量重命名工具入口：状态管理、文件来源、规则面板与预览渲染。
  */
 
-import { PANELS, planNames, createRule } from "./rules.js";
+import { PANELS, planNames, createRule, createDefaultRules } from "./rules.js";
 import { renderRuleList, renderAddMenu } from "./rules-ui.js";
 import { renderFileTable } from "./table.js";
 import { supportsFSA, pickDirectory, scanDirectory } from "./fsa.js";
@@ -55,9 +55,9 @@ const state = {
   records: [],
   rows: new Map(),
   namesByFolder: new Map(),
-  rules: [],
+  rules: createDefaultRules(),
   activePanel: "insert",
-  onlyPanel: false,
+  onlyPanel: true,
   saveMode: "rename",
   lastUndo: null,
   busy: false,
@@ -73,9 +73,13 @@ function panelOf(id) {
   return PANELS.find((panel) => panel.id === id) || PANELS[0];
 }
 
+function allRules() {
+  return PANELS.flatMap((panel) => state.rules[panel.id] || []);
+}
+
 function activeRules() {
-  if (!state.onlyPanel) return state.rules;
-  return state.rules.filter((rule) => rule.panel === state.activePanel);
+  if (state.onlyPanel) return state.rules[state.activePanel] || [];
+  return allRules();
 }
 
 /* ------------------------------------------------------------ 预览渲染 */
@@ -351,7 +355,7 @@ async function handleDrop(event) {
 /* ------------------------------------------------------------ 智能识别 */
 
 function scheduleSmart() {
-  if (!state.rules.some((rule) => rule.kind === "smart")) return;
+  if (!allRules().some((rule) => rule.kind === "smart")) return;
   const pending = state.records.filter((record) => record.checked && isPdfName(record.oldName) && !record.meta);
   if (!pending.length) return;
   if (smartTimer) clearTimeout(smartTimer);
@@ -404,26 +408,28 @@ function renderTabs() {
 
 function renderRules() {
   renderTabs();
-  const visible = state.rules.filter((rule) => rule.panel === state.activePanel);
+  const visible = state.rules[state.activePanel] || [];
   renderRuleList(els.ruleList, visible, {
     onChange: () => {
       scheduleRefresh();
       scheduleSmart();
     },
     onRemove: (rule) => {
-      const index = state.rules.indexOf(rule);
-      if (index >= 0) state.rules.splice(index, 1);
+      const list = state.rules[state.activePanel] || [];
+      const index = list.indexOf(rule);
+      if (index >= 0) list.splice(index, 1);
       renderRules();
       refresh();
     },
     onReorder: (sourceId, targetId, after) => {
-      const from = state.rules.findIndex((rule) => rule.id === sourceId);
-      const target = state.rules.find((rule) => rule.id === targetId);
+      const list = state.rules[state.activePanel] || [];
+      const from = list.findIndex((rule) => rule.id === sourceId);
+      const target = list.find((rule) => rule.id === targetId);
       if (from < 0 || !target) return;
-      const [moved] = state.rules.splice(from, 1);
-      let index = state.rules.indexOf(target);
+      const [moved] = list.splice(from, 1);
+      let index = list.indexOf(target);
       if (after) index += 1;
-      state.rules.splice(index, 0, moved);
+      list.splice(index, 0, moved);
       renderRules();
       refresh();
     },
@@ -437,7 +443,8 @@ function closeMenu() {
 
 function openMenu() {
   renderAddMenu(els.ruleMenu, panelOf(state.activePanel).kinds, (kind) => {
-    state.rules.push(createRule(kind, state.activePanel));
+    if (!state.rules[state.activePanel]) state.rules[state.activePanel] = [];
+    state.rules[state.activePanel].push(createRule(kind, state.activePanel));
     closeMenu();
     renderRules();
     refresh();
@@ -575,6 +582,8 @@ function bindEvents() {
 /* ------------------------------------------------------------ 初始化 */
 
 function init() {
+  state.onlyPanel = els.onlyPanel.checked;
+
   if (!supportsFSA()) {
     els.compat.hidden = false;
     els.pickFolder.hidden = true;

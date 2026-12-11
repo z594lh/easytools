@@ -133,20 +133,78 @@ function positionControl(params, onChange) {
   });
 }
 
-function indexRow(params, onChange) {
-  const row = fieldRow(
-    "自定义位置",
-    numberInput(params.index, {
-      min: 1,
-      onInput: (value) => {
-        params.index = value;
-        onChange();
-      },
-    })
+function customPositionBlock(rule, params, onChange) {
+  const block = el("div", "custom-position");
+  block.hidden = params.position !== "custom";
+  const group = `anchor-${rule.id}`;
+
+  const makeRadio = (mode) => {
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = group;
+    radio.checked = (params.anchorMode || "index") === mode;
+    radio.addEventListener("change", () => {
+      if (!radio.checked) return;
+      params.anchorMode = mode;
+      onChange();
+    });
+    return radio;
+  };
+
+  const indexInput = numberInput(params.index, {
+    min: 1,
+    onInput: (value) => {
+      params.index = value;
+      onChange();
+    },
+  });
+  indexInput.classList.add("anchor-num");
+
+  const fromRight = document.createElement("input");
+  fromRight.type = "checkbox";
+  fromRight.checked = Boolean(params.fromRight);
+  fromRight.addEventListener("change", () => {
+    params.fromRight = fromRight.checked;
+    onChange();
+  });
+  const fromRightLabel = el("label", "check-inline from-right");
+  fromRightLabel.append(fromRight, document.createTextNode("从右往左"));
+
+  const indexRow = el("div", "anchor-row");
+  indexRow.append(
+    makeRadio("index"),
+    el("span", "anchor-text", "指定位置后：第"),
+    indexInput,
+    el("span", "anchor-text", "个字符后"),
+    fromRightLabel
   );
-  row.hidden = params.position !== "custom";
-  row.dataset.indexRow = "1";
-  return row;
+
+  const afterWrap = el("div", "anchor-char");
+  const afterInput = textInput(params.afterChar, {
+    placeholder: "输入字符",
+    onInput: (value) => {
+      params.afterChar = value;
+      onChange();
+    },
+  });
+  afterWrap.append(afterInput, infoIcon("在指定字符首次出现的位置之后插入"));
+  const afterRow = el("div", "anchor-row");
+  afterRow.append(makeRadio("after"), el("span", "anchor-text", "指定字符后：字符"), afterWrap);
+
+  const beforeWrap = el("div", "anchor-char");
+  const beforeInput = textInput(params.beforeChar, {
+    placeholder: "输入字符",
+    onInput: (value) => {
+      params.beforeChar = value;
+      onChange();
+    },
+  });
+  beforeWrap.append(beforeInput, infoIcon("在指定字符首次出现的位置之前插入"));
+  const beforeRow = el("div", "anchor-row");
+  beforeRow.append(makeRadio("before"), el("span", "anchor-text", "指定字符前：字符"), beforeWrap);
+
+  block.append(indexRow, afterRow, beforeRow);
+  return block;
 }
 
 /* ------------------------------------------------------------ 各规则表单 */
@@ -172,12 +230,11 @@ function buildFields(rule, handlers) {
       textRow.append(label, wrap);
 
       const posRow = fieldRow("插入位置", positionControl(params, notify));
-      const idx = indexRow(params, notify);
-      const posSelect = posRow.querySelector("select");
-      posSelect.addEventListener("change", () => {
-        idx.hidden = params.position !== "custom";
+      const custom = customPositionBlock(rule, params, notify);
+      posRow.querySelector("select").addEventListener("change", () => {
+        custom.hidden = params.position !== "custom";
       });
-      body.append(textRow, posRow, idx);
+      body.append(textRow, posRow, custom);
       break;
     }
 
@@ -208,12 +265,11 @@ function buildFields(rule, handlers) {
         fieldRow("位置", positionControl(params, notify))
       );
 
-      const idx = indexRow(params, notify);
-      const posSelect = grid.querySelector("select");
-      posSelect.addEventListener("change", () => {
-        idx.hidden = params.position !== "custom";
+      const custom = customPositionBlock(rule, params, notify);
+      grid.querySelector("select").addEventListener("change", () => {
+        custom.hidden = params.position !== "custom";
       });
-      body.append(grid, idx, el("div", "rule-hint", "按勾选文件的顺序递增，位数不足自动补零"));
+      body.append(grid, custom, el("div", "rule-hint", "按勾选文件的顺序递增，位数不足自动补零"));
       break;
     }
 
@@ -232,16 +288,16 @@ function buildFields(rule, handlers) {
       });
 
       const posRow = fieldRow("插入位置", positionControl(params, notify));
-      const idx = indexRow(params, notify);
+      const custom = customPositionBlock(rule, params, notify);
       posRow.querySelector("select").addEventListener("change", () => {
-        idx.hidden = params.position !== "custom";
+        custom.hidden = params.position !== "custom";
       });
 
       body.append(
         fieldRow("选择日期", dateInput),
         fieldRow("日期格式", formatSelect),
         posRow,
-        idx
+        custom
       );
       break;
     }
@@ -439,12 +495,12 @@ function buildFields(rule, handlers) {
       });
 
       const posRow = fieldRow("插入位置", positionControl(params, notify));
-      const idx = indexRow(params, notify);
+      const custom = customPositionBlock(rule, params, notify);
       posRow.querySelector("select").addEventListener("change", () => {
-        idx.hidden = params.position !== "custom";
+        custom.hidden = params.position !== "custom";
       });
 
-      body.append(titleLine, invoiceLine, posRow, idx, el("div", "rule-hint", "读取 PDF 元数据与首页文字，非 PDF 文件保持原名"));
+      body.append(titleLine, invoiceLine, posRow, custom, el("div", "rule-hint", "读取 PDF 元数据与首页文字，非 PDF 文件保持原名"));
       break;
     }
 

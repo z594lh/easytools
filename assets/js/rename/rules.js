@@ -88,14 +88,49 @@ const PANEL_OF = Object.freeze({
 });
 
 export const DEFAULT_PARAMS = Object.freeze({
-  insert_text: { text: "", position: "end", index: 1 },
-  insert_number: { start: 1, digits: 1, step: 1, position: "end", index: 1 },
-  insert_date: { date: todayIso(), format: "yyyy-mm-dd", position: "end", index: 1 },
+  insert_text: {
+    text: "",
+    position: "end",
+    index: 1,
+    fromRight: false,
+    anchorMode: "index",
+    afterChar: "",
+    beforeChar: "",
+  },
+  insert_number: {
+    start: 1,
+    digits: 1,
+    step: 1,
+    position: "end",
+    index: 1,
+    fromRight: false,
+    anchorMode: "index",
+    afterChar: "",
+    beforeChar: "",
+  },
+  insert_date: {
+    date: todayIso(),
+    format: "yyyy-mm-dd",
+    position: "end",
+    index: 1,
+    fromRight: false,
+    anchorMode: "index",
+    afterChar: "",
+    beforeChar: "",
+  },
   replace_text: { find: "", replace: "" },
   replace_case: { mode: "none" },
   remove_chars: { letters: false, digits: false, symbols: false, chinese: false, text: "" },
   keep_chars: { mode: "range", range: "1-5", fromRight: false, chars: "" },
-  smart: { source: "title", position: "replace", index: 1 },
+  smart: {
+    source: "title",
+    position: "replace",
+    index: 1,
+    fromRight: false,
+    anchorMode: "index",
+    afterChar: "",
+    beforeChar: "",
+  },
   unified_name: { name: "" },
 });
 
@@ -143,6 +178,17 @@ export function rulePanel(kind) {
   return PANEL_OF[kind] || "custom";
 }
 
+/** 每个面板的默认规则，互不共享。 */
+export function createDefaultRules() {
+  return {
+    insert: [createRule("insert_text", "insert")],
+    replace: [createRule("replace_text", "replace")],
+    remove: [createRule("remove_chars", "remove")],
+    smart: [createRule("smart", "smart")],
+    custom: [createRule("unified_name", "custom")],
+  };
+}
+
 /** 拆分文件名与扩展名（.gitignore 视为无扩展名）。 */
 export function splitName(name) {
   const dot = name.lastIndexOf(".");
@@ -173,19 +219,35 @@ function padNumber(value, digits) {
   return text.length >= width ? text : "0".repeat(width - text.length) + text;
 }
 
-function insertAt(stem, text, index) {
-  const pos = Math.min(Math.max(0, toInt(index, 1) - 1), stem.length);
-  return stem.slice(0, pos) + text + stem.slice(pos);
+function insertCustom(stem, value, params) {
+  const mode = params.anchorMode || "index";
+
+  if (mode === "after" || mode === "before") {
+    const needle = String((mode === "after" ? params.afterChar : params.beforeChar) ?? "");
+    if (!needle) return stem;
+    const at = stem.indexOf(needle);
+    if (at < 0) return stem;
+    const pos = mode === "after" ? at + needle.length : at;
+    return stem.slice(0, pos) + value + stem.slice(pos);
+  }
+
+  const chars = Array.from(stem);
+  const index = Math.max(1, toInt(params.index, 1));
+  const boundary = params.fromRight
+    ? Math.max(0, chars.length - index + 1)
+    : Math.min(chars.length, index);
+  chars.splice(boundary, 0, value);
+  return chars.join("");
 }
 
-function place(stem, value, position, index) {
-  switch (position) {
+function place(stem, value, params) {
+  switch (params.position) {
     case "start":
       return value + stem;
     case "replace":
       return value;
     case "custom":
-      return insertAt(stem, value, index);
+      return insertCustom(stem, value, params);
     default:
       return stem + value;
   }
@@ -311,16 +373,16 @@ export function applyRules(stem, rules, context = {}) {
     const params = rule.params || {};
     switch (rule.kind) {
       case "insert_text":
-        value = place(value, String(params.text ?? ""), params.position, params.index);
+        value = place(value, String(params.text ?? ""), params);
         break;
       case "insert_number": {
         const seq = counters.has(rule.id) ? counters.get(rule.id) : toInt(params.start, 1);
-        value = place(value, padNumber(seq, toInt(params.digits, 1)), params.position, params.index);
+        value = place(value, padNumber(seq, toInt(params.digits, 1)), params);
         counters.set(rule.id, seq + Math.max(0, toInt(params.step, 1)));
         break;
       }
       case "insert_date":
-        value = place(value, formatDate(params.date, params.format), params.position, params.index);
+        value = place(value, formatDate(params.date, params.format), params);
         break;
       case "replace_text":
         value = replaceText(value, params.find, params.replace);
@@ -334,12 +396,14 @@ export function applyRules(stem, rules, context = {}) {
       case "keep_chars":
         value = keepChars(value, params);
         break;
-      case "unified_name":
-        value = String(params.name ?? "");
+      case "unified_name": {
+        const name = String(params.name ?? "");
+        if (name) value = name;
         break;
+      }
       case "smart": {
         const smart = smartValue(record, params);
-        if (smart) value = place(value, smart, params.position, params.index);
+        if (smart) value = place(value, smart, params);
         break;
       }
       default:
