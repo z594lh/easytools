@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>图片压缩 · EasyTools</title>
+  <meta name="description" content="在线批量压缩图片到指定 KB/MB，支持 JPG、PNG、WebP、BMP 格式转换与尺寸缩放，全部在浏览器本地处理，不上传文件。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f6bfa'/%3E%3Cpath d='M9 11h14M9 16h9M9 21h6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261212b">
+  <link rel="stylesheet" href="/assets/css/shell.css?v=20261212b">
+  <link rel="stylesheet" href="/assets/css/image-resize.css?v=20261212b">
+</head>
+<body class="tool-page">
+  <header class="topbar" id="topbar"></header>
+
+  <div class="app-body">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+    <main class="app-main">
+      <nav class="page-crumbs" aria-label="面包屑">
+        <a href="/">全部工具</a>
+        <span class="sep">/</span>
+        <span class="current">图片压缩</span>
+      </nav>
+
+      <div class="resize-main">
+        <header class="tool-head">
+          <div class="head-main">
+            <span class="head-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
+                <circle cx="8.6" cy="9.6" r="1.4"/>
+                <path d="M20 15.6 15.4 11 5 20"/>
+              </svg>
+            </span>
+            <div class="head-text">
+              <h1>图片压缩</h1>
+              <p>按目标大小或指定尺寸批量压缩，支持格式转换，图片只在本地处理。</p>
+            </div>
+          </div>
+          <span class="local-badge">
+            <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 1.8 13 4v4.1c0 3.1-2.1 5.2-5 6.1-2.9-.9-5-3-5-6.1V4z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="m5.8 8 1.6 1.6L10.4 6.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            本地处理 · 不上传
+          </span>
+        </header>
+
+        <section class="panel settings-panel">
+          <div class="settings-top">
+            <div class="mode-switch" role="group" aria-label="压缩方式">
+              <button type="button" class="mode-btn is-active" data-mode="size">按大小压缩</button>
+              <button type="button" class="mode-btn" data-mode="dimensions">按尺寸缩放</button>
+            </div>
+
+            <div class="setting-group" id="size-group">
+              <label for="target-size">目标大小</label>
+              <input type="number" id="target-size" value="200" min="1" step="10" inputmode="numeric">
+              <select id="size-unit" aria-label="大小单位">
+                <option value="kb" selected>KB</option>
+                <option value="mb">MB</option>
+              </select>
+            </div>
+
+            <div class="setting-group" id="dimension-group" hidden>
+              <label for="target-width">目标尺寸</label>
+              <input type="number" id="target-width" placeholder="宽度" min="1" inputmode="numeric">
+              <span class="times">×</span>
+              <input type="number" id="target-height" placeholder="高度" min="1" inputmode="numeric">
+              <label class="check-inline"><input type="checkbox" id="keep-ratio" checked>保持比例</label>
+            </div>
+
+            <div class="setting-group">
+              <label for="format-select">输出格式</label>
+              <select id="format-select" aria-label="输出格式">
+                <option value="original" selected>保持原格式</option>
+                <option value="jpg">JPG</option>
+                <option value="png">PNG</option>
+                <option value="webp">WEBP</option>
+                <option value="bmp">BMP</option>
+              </select>
+            </div>
+
+            <button type="button" class="btn btn-primary run-btn" id="run" disabled>开始压缩</button>
+          </div>
+          <p class="settings-hint">目标大小会尽量逼近，差距过大时自动缩小尺寸；已小于目标值的原格式图片会保持原样。</p>
+        </section>
+
+        <section class="panel files-panel">
+          <div class="files-head">
+            <div class="panel-title">
+              <h2>图片列表</h2>
+              <span class="sub" id="file-count">尚未添加图片</span>
+            </div>
+          </div>
+
+          <div class="dropzone" id="dropzone">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3.5 8.5a2 2 0 0 1 2-2h3.4l1.7 2H18.5a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>
+                <path d="M12 10.5v6M9.4 14.5l2.6 2.6 2.6-2.6"/>
+              </svg>
+            </div>
+            <p class="dropzone-title">拖入图片，或点击下方按钮选择</p>
+            <p class="dropzone-sub">支持 JPG、PNG、WebP、BMP、GIF，可批量处理</p>
+            <div class="dropzone-actions">
+              <button type="button" class="btn btn-primary" id="add-images">选择图片</button>
+              <button type="button" class="btn" id="add-folder">选择文件夹</button>
+            </div>
+          </div>
+
+          <div class="image-head" id="image-head" hidden>
+            <span>文件</span>
+            <span>原始大小</span>
+            <span>处理后</span>
+            <span>尺寸</span>
+            <span>操作</span>
+            <span></span>
+          </div>
+          <div class="image-list" id="image-list" hidden></div>
+
+          <div class="list-foot" id="list-foot" hidden>
+            <span class="summary" id="summary"></span>
+            <span class="foot-spacer"></span>
+            <button type="button" class="link-btn" id="clear" disabled>清空列表</button>
+            <button type="button" class="btn" id="download-all" disabled>打包下载 ZIP</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <input type="file" id="image-input" accept="image/*" multiple hidden>
+  <input type="file" id="folder-input" webkitdirectory multiple hidden>
+
+  <dialog id="app-dialog" class="app-dialog">
+    <div class="dialog-card">
+      <h3 class="dialog-title" id="dialog-title"></h3>
+      <div class="dialog-body" id="dialog-body"></div>
+      <div class="dialog-actions" id="dialog-actions"></div>
+    </div>
+  </dialog>
+
+  <noscript>
+    <p style="padding:24px;text-align:center;color:#6b7280;">此工具需要启用 JavaScript 才能使用。</p>
+  </noscript>
+
+  <script type="module" src="/assets/js/shell.js?v=20261212b"></script>
+  <script type="module" src="/assets/js/image-resize/app.js?v=20261212b"></script>
+</body>
+</html>

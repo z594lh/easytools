@@ -24,6 +24,16 @@ export const TOOLS = [
     keywords: ["重命名", "改名", "rename", "批量", "文件名", "编号"],
   },
   {
+    id: "image-resize",
+    name: "图片压缩",
+    description: "按目标大小或指定尺寸批量压缩图片，支持 JPG、PNG、WebP 格式转换，全部在本地处理。",
+    href: "/image-resize/",
+    category: "image",
+    status: "live",
+    icon: "resize",
+    keywords: ["图片", "压缩", "缩小", "尺寸", "resize", "kb", "mb", "jpg", "png", "webp", "批量"],
+  },
+  {
     id: "pdf-stamp",
     name: "PDF 盖章",
     description: "上传合同，拖拽印章到目标位置，支持选择页码、批量处理与安全码默认印章。",
@@ -38,6 +48,8 @@ export const TOOLS = [
 export const ICONS = {
   rename:
     '<path d="M4 5h9M4 10h6M4 19h7"/><path d="M15 13l4 4-4 4"/><path d="M19 17H9"/>',
+  resize:
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M8 9.5h3.4M8 9.5v3.4M16 14.5h-3.4M16 14.5v-3.4"/>',
   stamp:
     '<circle cx="12" cy="12" r="7.2"/><circle cx="12" cy="12" r="3.2"/><path d="M12 4.8v1.8M12 17.4v1.8M4.8 12h1.8M17.4 12h1.8"/>',
 };
