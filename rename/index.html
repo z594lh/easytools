@@ -6,32 +6,25 @@
   <title>批量重命名 · EasyTools</title>
   <meta name="description" content="在线批量重命名：插入编号、替换、删除、智能识别、自定义命名，支持直接修改本地文件名或打包下载 ZIP。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f6bfa'/%3E%3Cpath d='M9 11h14M9 16h9M9 21h6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/rename.css">
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261211a">
+  <link rel="stylesheet" href="/assets/css/shell.css?v=20261211a">
+  <link rel="stylesheet" href="/assets/css/rename.css?v=20261211a">
 </head>
 <body class="tool-page">
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <path d="M4 7h16M4 12h10M4 17h7"/>
-          </svg>
-        </span>
-        <span>EasyTools</span>
-      </a>
-      <nav class="crumbs" aria-label="面包屑">
-        <a href="/">工具箱</a>
+  <header class="topbar" id="topbar"></header>
+
+  <div class="app-body">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+    <main class="app-main">
+      <nav class="page-crumbs" aria-label="面包屑">
+        <a href="/">全部工具</a>
         <span class="sep">/</span>
         <span class="current">批量重命名</span>
       </nav>
-      <div class="header-right">
-        <span class="badge badge-ok">本地处理 · 文件不上传</span>
-      </div>
-    </div>
-  </header>
 
-  <main class="rename-main">
+      <div class="rename-main">
     <section class="tool-intro">
       <div class="intro-main">
         <span class="intro-icon" aria-hidden="true">
@@ -139,7 +132,9 @@
         <button type="button" class="btn btn-primary btn-lg" id="run" disabled>开始重命名</button>
       </div>
     </div>
-  </main>
+      </div>
+    </main>
+  </div>
 
   <input type="file" id="file-input" multiple hidden>
   <input type="file" id="dir-input" webkitdirectory hidden>
@@ -156,6 +151,7 @@
     <p style="padding:24px;text-align:center;color:#6b7280;">此工具需要启用 JavaScript 才能使用。</p>
   </noscript>
 
+  <script type="module" src="/assets/js/shell.js?v=20261211a"></script>
   <script type="module" src="/assets/js/rename/app.js"></script>
 </body>
 </html>

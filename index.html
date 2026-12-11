@@ -3,139 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EasyTools · 便捷实用的工具站</title>
-  <meta name="description" content="常用小工具，打开即用：批量重命名、PDF 盖章等。">
+  <title>EasyTools · 常用小工具</title>
+  <meta name="description" content="常用小工具，打开即用。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f6bfa'/%3E%3Cpath d='M9 11h14M9 16h9M9 21h6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/home.css?v=20261209c">
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261211a">
+  <link rel="stylesheet" href="/assets/css/shell.css?v=20261211a">
+  <link rel="stylesheet" href="/assets/css/home.css?v=20261211a">
 </head>
 <body class="home-page">
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <path d="M4 7h16M4 12h10M4 17h7"/>
-          </svg>
-        </span>
-        <span>EasyTools</span>
-      </a>
-      <nav class="site-nav">
-        <a class="active" href="/">工具箱</a>
-      </nav>
-      <div class="header-right">
-        <span class="badge badge-ok">打开即用</span>
-      </div>
-    </div>
-  </header>
+  <header class="topbar" id="topbar"></header>
 
-  <main>
-    <section class="home-hero container">
-      <div class="hero-copy">
-        <div class="ad-slot" role="note" aria-label="广告位招租">
-          <strong class="ad-title">广告位招租</strong>
-          <span class="ad-sub">AD SPACE · 欢迎洽谈合作</span>
-        </div>
-        <div class="tool-search">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"/>
-            <path d="M20 20l-3.5-3.5"/>
-          </svg>
-          <input id="tool-search" type="text" placeholder="搜索工具，例如：重命名、PDF 盖章" autocomplete="off" spellcheck="false" aria-label="搜索工具">
-          <kbd>/</kbd>
-        </div>
-      </div>
+  <div class="app-body">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-scrim" id="sidebar-scrim"></div>
 
-      <div class="hero-visual" aria-label="工具界面预览">
-        <div class="hero-glow" aria-hidden="true"></div>
-        <div class="hero-carousel" id="hero-carousel">
-          <a class="hero-slide is-active" href="/rename/" aria-label="进入批量重命名" title="进入批量重命名">
-            <div class="mock-window" aria-hidden="true">
-              <div class="mock-bar">
-                <span class="mock-dots"><i></i><i></i><i></i></span>
-                <span class="mock-title">批量重命名</span>
-                <span class="mock-badge">点击试用</span>
-              </div>
-              <div class="mock-toolbar">
-                <span class="mock-btn primary">打开文件夹</span>
-                <span class="mock-btn">选择文件</span>
-                <span class="mock-rule-chip">插入编号 · 末位</span>
-              </div>
-              <div class="mock-table">
-                <div class="mock-row">
-                  <span class="mock-check"></span>
-                  <span class="mock-old">10.22-05.silk</span>
-                  <span class="mock-arrow">→</span>
-                  <span class="mock-new">10.22-051.silk</span>
-                  <span class="mock-state">待重命名</span>
-                </div>
-                <div class="mock-row">
-                  <span class="mock-check"></span>
-                  <span class="mock-old">10.22-06.silk</span>
-                  <span class="mock-arrow">→</span>
-                  <span class="mock-new">10.22-062.silk</span>
-                  <span class="mock-state">待重命名</span>
-                </div>
-                <div class="mock-row">
-                  <span class="mock-check"></span>
-                  <span class="mock-old">10.22-07.silk</span>
-                  <span class="mock-arrow">→</span>
-                  <span class="mock-new">10.22-073.silk</span>
-                  <span class="mock-state">待重命名</span>
-                </div>
-              </div>
-              <div class="mock-footer">
-                <span class="mock-count">共 23 个文件 · 已选 23 个</span>
-                <span class="mock-cta">开始重命名</span>
-              </div>
-            </div>
-          </a>
-
-          <a class="hero-slide" href="/pdf-stamp/" aria-label="进入 PDF 盖章" title="进入 PDF 盖章" aria-hidden="true" tabindex="-1">
-            <div class="mock-window" aria-hidden="true">
-              <div class="mock-bar">
-                <span class="mock-dots"><i></i><i></i><i></i></span>
-                <span class="mock-title">PDF 盖章</span>
-                <span class="mock-badge">点击试用</span>
-              </div>
-              <div class="mock-toolbar">
-                <span class="mock-btn primary">添加 PDF</span>
-                <span class="mock-btn">上传印章</span>
-                <span class="mock-rule-chip">安全码 · 默认章</span>
-              </div>
-              <div class="mock-stage">
-                <div class="mock-doc">
-                  <span class="mock-line strong"></span>
-                  <span class="mock-line"></span>
-                  <span class="mock-line"></span>
-                  <span class="mock-line"></span>
-                  <span class="mock-line"></span>
-                  <div class="mock-seal-box">
-                    <span class="mock-seal">合同专用章</span>
-                  </div>
-                </div>
-              </div>
-              <div class="mock-footer">
-                <span class="mock-count">1 份 PDF · 每份全部页</span>
-                <span class="mock-cta">开始盖章</span>
-              </div>
-            </div>
-          </a>
+    <main class="app-main home-main">
+      <div class="page-head">
+        <nav class="page-crumbs" aria-label="面包屑">
+          <a href="/">EasyTools</a>
+          <span class="sep">/</span>
+          <span class="current">全部工具</span>
+        </nav>
+        <div class="page-title-row">
+          <h1>全部工具</h1>
+          <span class="page-count" id="catalog-count"></span>
         </div>
-        <div class="hero-dots" role="group" aria-label="预览切换">
-          <button type="button" class="hero-dot is-active" aria-label="批量重命名预览" aria-pressed="true"></button>
-          <button type="button" class="hero-dot" aria-label="PDF 盖章预览" aria-pressed="false"></button>
-        </div>
-      </div>
-    </section>
-
-    <section class="catalog container">
-      <div class="catalog-head">
-        <div class="catalog-title">
-          <h2>工具列表</h2>
-          <span class="catalog-count" id="catalog-count"></span>
-        </div>
-        <div class="chips" id="category-chips" role="tablist" aria-label="工具分类"></div>
+        <p class="page-lead">常用小工具，打开即用。</p>
       </div>
 
       <div class="tool-grid" id="tool-grid"></div>
@@ -150,14 +43,20 @@
         <p>没有找到匹配的工具</p>
         <button type="button" class="btn" id="clear-search">清除筛选</button>
       </div>
-    </section>
-  </main>
 
-  <footer class="site-footer container">
-    <span>EasyTools · 常用小工具</span>
-    <span>打开即用</span>
-  </footer>
+      <div class="home-ad" aria-label="广告位招租">
+        <span class="home-ad-title">广告位招租</span>
+        <span class="home-ad-sub">AD SPACE · 欢迎洽谈合作</span>
+      </div>
 
-  <script type="module" src="/assets/js/home.js?v=20261209"></script>
+      <footer class="home-footer">
+        <span>EasyTools · 常用小工具</span>
+        <a href="https://github.com/z594lh/easytools" target="_blank" rel="noreferrer">GitHub</a>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="/assets/js/shell.js?v=20261211a"></script>
+  <script type="module" src="/assets/js/home.js?v=20261211a"></script>
 </body>
 </html>

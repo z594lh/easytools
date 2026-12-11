@@ -41,3 +41,14 @@ export const ICONS = {
   stamp:
     '<circle cx="12" cy="12" r="7.2"/><circle cx="12" cy="12" r="3.2"/><path d="M12 4.8v1.8M12 17.4v1.8M4.8 12h1.8M17.4 12h1.8"/>',
 };
+
+export const CATEGORY_ICONS = {
+  file:
+    '<path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l1.8 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2z"/>',
+  image:
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.4"/><path d="M20 15.5l-4.5-4.5L5 20"/>',
+  doc:
+    '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 12h5M9.5 16h5"/>',
+  text:
+    '<path d="M4 6h16M4 12h10M4 18h13"/>',
+};
