@@ -17,6 +17,8 @@ const els = {
   width: $("target-width"),
   height: $("target-height"),
   format: $("format-select"),
+  dpiSelect: $("dpi-select"),
+  dpiValue: $("dpi-value"),
   run: $("run"),
   dropzone: $("dropzone"),
   addImages: $("add-images"),
@@ -271,8 +273,22 @@ function clearAll() {
 
 /* ------------------------------------------------------------ 选项与处理 */
 
+function readDpi() {
+  const value = els.dpiSelect.value;
+  if (!value) return 0;
+  if (value === "custom") {
+    const custom = Number.parseInt(els.dpiValue.value, 10);
+    if (!Number.isFinite(custom) || custom < 1 || custom > 2400) {
+      throw new Error("请输入 1-2400 之间的 DPI");
+    }
+    return custom;
+  }
+  return Number.parseInt(value, 10) || 0;
+}
+
 function readOptions() {
   const format = els.format.value;
+  const dpi = readDpi();
   if (state.mode === "size") {
     const value = Number.parseFloat(els.sizeValue.value);
     if (!Number.isFinite(value) || value <= 0) {
@@ -282,6 +298,7 @@ function readOptions() {
     return {
       mode: "size",
       format,
+      dpi,
       targetBytes: Math.round(value * unit),
     };
   }
@@ -297,6 +314,7 @@ function readOptions() {
   return {
     mode: "dimensions",
     format,
+    dpi,
     width: Number.isFinite(width) ? width : 0,
     height: Number.isFinite(height) ? height : 0,
   };
@@ -314,6 +332,8 @@ function setBusy(value) {
   els.width.disabled = value;
   els.height.disabled = value;
   els.format.disabled = value;
+  els.dpiSelect.disabled = value;
+  els.dpiValue.disabled = value;
   els.modeButtons.forEach((button) => {
     button.disabled = value;
   });
@@ -405,6 +425,12 @@ function setMode(mode) {
 function bindEvents() {
   els.modeButtons.forEach((button) => {
     button.addEventListener("click", () => setMode(button.dataset.mode));
+  });
+
+  els.dpiSelect.addEventListener("change", () => {
+    const custom = els.dpiSelect.value === "custom";
+    els.dpiValue.hidden = !custom;
+    if (custom) els.dpiValue.focus();
   });
 
   els.addImages.addEventListener("click", () => els.imageInput.click());

@@ -327,9 +327,188 @@ function replaceExtension(name, ext) {
   return `${base || "image"}.${ext}`;
 }
 
+/* ------------------------------------------------------------ DPI 元数据 */
+
+function readUint32BE(bytes, offset) {
+  return (
+    ((bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3]) >>> 0
+  );
+}
+
+/** 写入 PNG 的 pHYs 块（像素/米）。 */
+async function setPngDpi(blob, dpi) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const ppm = Math.round(dpi / 0.0254);
+  const data = new Uint8Array(9);
+  const view = new DataView(data.buffer);
+  view.setUint32(0, ppm);
+  view.setUint32(4, ppm);
+  data[8] = 1;
+  const phys = pngChunk("pHYs", data);
+
+  const parts = [bytes.subarray(0, 8)];
+  let offset = 8;
+  while (offset + 12 <= bytes.length) {
+    const length = readUint32BE(bytes, offset);
+    const total = 12 + length;
+    if (offset + total > bytes.length) break;
+    const type = String.fromCharCode(bytes[offset + 4], bytes[offset + 5], bytes[offset + 6], bytes[offset + 7]);
+    if (type !== "pHYs") {
+      parts.push(bytes.subarray(offset, offset + total));
+      if (type === "IHDR") parts.push(phys);
+    }
+    offset += total;
+    if (type === "IEND") break;
+  }
+  return new Blob(parts, { type: "image/png" });
+}
+
+/** 修改 EXIF 中的 XResolution / YResolution / ResolutionUnit。 */
+function patchExif(bytes, dataStart, segEnd, dpi) {
+  const tiff = dataStart + 6;
+  if (tiff + 8 > segEnd) return;
+
+  const little = bytes[tiff] === 0x49 && bytes[tiff + 1] === 0x49;
+  const read16 = (offset) =>
+    little ? bytes[offset] | (bytes[offset + 1] << 8) : (bytes[offset] << 8) | bytes[offset + 1];
+  const read32 = (offset) =>
+    little
+      ? (bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24)) >>> 0
+      : ((bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3]) >>> 0;
+  const write16 = (offset, value) => {
+    if (little) {
+      bytes[offset] = value & 0xff;
+      bytes[offset + 1] = (value >> 8) & 0xff;
+    } else {
+      bytes[offset] = (value >> 8) & 0xff;
+      bytes[offset + 1] = value & 0xff;
+    }
+  };
+  const write32 = (offset, value) => {
+    if (little) {
+      bytes[offset] = value & 0xff;
+      bytes[offset + 1] = (value >> 8) & 0xff;
+      bytes[offset + 2] = (value >> 16) & 0xff;
+      bytes[offset + 3] = (value >> 24) & 0xff;
+    } else {
+      bytes[offset] = (value >> 24) & 0xff;
+      bytes[offset + 1] = (value >> 16) & 0xff;
+      bytes[offset + 2] = (value >> 8) & 0xff;
+      bytes[offset + 3] = value & 0xff;
+    }
+  };
+
+  if (read16(tiff + 2) !== 0x002a) return;
+  const ifd = tiff + read32(tiff + 4);
+  if (ifd + 2 > segEnd) return;
+
+  const count = read16(ifd);
+  for (let i = 0; i < count; i += 1) {
+    const entry = ifd + 2 + i * 12;
+    if (entry + 12 > segEnd) break;
+    const tag = read16(entry);
+    if (tag === 0x011a || tag === 0x011b) {
+      const valueOffset = tiff + read32(entry + 8);
+      if (valueOffset + 8 <= segEnd) {
+        write32(valueOffset, dpi);
+        write32(valueOffset + 4, 1);
+      }
+    } else if (tag === 0x0128) {
+      write16(entry + 8, 2);
+    }
+  }
+}
+
+/** 写入 JPEG 的 JFIF / EXIF 分辨率（英寸）。 */
+async function setJpegDpi(blob, dpi) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return blob;
+
+  let offset = 2;
+  let hasJfif = false;
+  while (offset + 4 <= bytes.length) {
+    if (bytes[offset] !== 0xff) break;
+    const marker = bytes[offset + 1];
+    if (marker === 0xda) break;
+    if (marker === 0x01 || marker === 0xd8 || (marker >= 0xd0 && marker <= 0xd7)) {
+      offset += 2;
+      continue;
+    }
+    const length = (bytes[offset + 2] << 8) | bytes[offset + 3];
+    if (length < 2) break;
+    const dataStart = offset + 4;
+    const segEnd = offset + 2 + length;
+    if (segEnd > bytes.length) break;
+
+    if (
+      marker === 0xe0 &&
+      dataStart + 12 <= segEnd &&
+      bytes[dataStart] === 0x4a &&
+      bytes[dataStart + 1] === 0x46 &&
+      bytes[dataStart + 2] === 0x49 &&
+      bytes[dataStart + 3] === 0x46 &&
+      bytes[dataStart + 4] === 0x00
+    ) {
+      bytes[dataStart + 7] = 1;
+      bytes[dataStart + 8] = (dpi >> 8) & 0xff;
+      bytes[dataStart + 9] = dpi & 0xff;
+      bytes[dataStart + 10] = (dpi >> 8) & 0xff;
+      bytes[dataStart + 11] = dpi & 0xff;
+      hasJfif = true;
+    } else if (
+      marker === 0xe1 &&
+      dataStart + 6 <= segEnd &&
+      bytes[dataStart] === 0x45 &&
+      bytes[dataStart + 1] === 0x78 &&
+      bytes[dataStart + 2] === 0x69 &&
+      bytes[dataStart + 3] === 0x66 &&
+      bytes[dataStart + 4] === 0x00 &&
+      bytes[dataStart + 5] === 0x00
+    ) {
+      patchExif(bytes, dataStart, segEnd, dpi);
+    }
+    offset = segEnd;
+  }
+
+  if (hasJfif) return new Blob([bytes], { type: "image/jpeg" });
+
+  const header = new Uint8Array([
+    0xff, 0xe0, 0x00, 0x10,
+    0x4a, 0x46, 0x49, 0x46, 0x00,
+    0x01, 0x01, 0x01,
+    (dpi >> 8) & 0xff, dpi & 0xff,
+    (dpi >> 8) & 0xff, dpi & 0xff,
+    0x00, 0x00,
+  ]);
+  const out = new Uint8Array(bytes.length + header.length);
+  out.set(bytes.subarray(0, 2), 0);
+  out.set(header, 2);
+  out.set(bytes.subarray(2), 2 + header.length);
+  return new Blob([out], { type: "image/jpeg" });
+}
+
+/** 写入 BMP 头中的像素/米。 */
+async function setBmpDpi(blob, dpi) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (bytes.length < 46) return blob;
+  const view = new DataView(bytes.buffer);
+  const ppm = Math.round(dpi / 0.0254);
+  view.setUint32(38, ppm, true);
+  view.setUint32(42, ppm, true);
+  return new Blob([bytes], { type: "image/bmp" });
+}
+
+async function applyDpi(blob, mime, dpi) {
+  if (!dpi) return blob;
+  if (mime === "image/png") return setPngDpi(blob, dpi);
+  if (mime === "image/jpeg") return setJpegDpi(blob, dpi);
+  if (mime === "image/bmp") return setBmpDpi(blob, dpi);
+  return blob;
+}
+
 /**
  * 处理单张图片。
- * options: { mode: "size"|"dimensions", targetBytes, width, height, format: "original"|"jpg"|"png"|"webp"|"bmp" }
+ * options: { mode: "size"|"dimensions", targetBytes, width, height, dpi, format: "original"|"jpg"|"png"|"webp"|"bmp" }
  * 返回 { blob, name, width, height, mime, quality, unchanged }
  */
 export async function processImage(file, options) {
@@ -350,10 +529,19 @@ export async function processImage(file, options) {
     const mime = options.format === "original" ? encodableMime(file.type) : MIME_BY_FORMAT[options.format];
     const sameType = normalizeType(file.type) === mime;
 
+    const finish = async (result) => {
+      if (!options.dpi) return result;
+      try {
+        return { ...result, blob: await applyDpi(result.blob, result.mime, options.dpi) };
+      } catch {
+        return result;
+      }
+    };
+
     if (options.mode === "size") {
       const targetBytes = Math.max(1, Math.round(options.targetBytes));
       if (sameType && file.size <= targetBytes) {
-        return {
+        return finish({
           blob: file,
           name: file.name,
           width: originalWidth,
@@ -361,7 +549,7 @@ export async function processImage(file, options) {
           mime,
           quality: null,
           unchanged: true,
-        };
+        });
       }
 
       // PNG 用索引色调色板压缩，尽量保持原分辨率
@@ -372,7 +560,7 @@ export async function processImage(file, options) {
           const canvas = draw(bitmap, width, height, mime);
           const blob = await encodeIndexedPng(canvas, 256);
           if (blob.size <= targetBytes) {
-            return {
+            return finish({
               blob,
               name: replaceExtension(file.name, EXT_BY_MIME[mime]),
               width,
@@ -380,7 +568,7 @@ export async function processImage(file, options) {
               mime,
               quality: null,
               unchanged: false,
-            };
+            });
           }
         }
         throw new Error("无法压缩到目标大小，请调大目标值");
@@ -395,7 +583,7 @@ export async function processImage(file, options) {
         if (mime === "image/jpeg" || mime === "image/webp") {
           const found = await searchQuality(canvas, mime, targetBytes);
           if (found) {
-            return {
+            return finish({
               blob: found.blob,
               name: replaceExtension(file.name, EXT_BY_MIME[mime]),
               width,
@@ -403,12 +591,12 @@ export async function processImage(file, options) {
               mime,
               quality: found.quality,
               unchanged: false,
-            };
+            });
           }
         } else {
           const blob = await encodeCanvas(canvas, mime, 1);
           if (blob.size <= targetBytes) {
-            return {
+            return finish({
               blob,
               name: replaceExtension(file.name, EXT_BY_MIME[mime]),
               width,
@@ -416,7 +604,7 @@ export async function processImage(file, options) {
               mime,
               quality: null,
               unchanged: false,
-            };
+            });
           }
         }
         scale *= 0.82;
@@ -428,7 +616,7 @@ export async function processImage(file, options) {
     const canvas = draw(bitmap, size.width, size.height, mime);
     const blob = await encodeCanvas(canvas, mime, 0.92);
 
-    return {
+    return finish({
       blob,
       name: replaceExtension(file.name, EXT_BY_MIME[mime]),
       width: size.width,
@@ -436,7 +624,7 @@ export async function processImage(file, options) {
       mime,
       quality: mime === "image/jpeg" || mime === "image/webp" ? 0.92 : null,
       unchanged: false,
-    };
+    });
   } finally {
     bitmap.close?.();
   }

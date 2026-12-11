@@ -6,9 +6,9 @@
   <title>图片压缩 · EasyTools</title>
   <meta name="description" content="在线批量压缩图片到指定 KB/MB，支持 JPG、PNG、WebP、BMP 格式转换与尺寸缩放，全部在浏览器本地处理，不上传文件。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f6bfa'/%3E%3Cpath d='M9 11h14M9 16h9M9 21h6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/base.css?v=20261212d">
-  <link rel="stylesheet" href="/assets/css/shell.css?v=20261212d">
-  <link rel="stylesheet" href="/assets/css/image-resize.css?v=20261212d">
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261212e">
+  <link rel="stylesheet" href="/assets/css/shell.css?v=20261212e">
+  <link rel="stylesheet" href="/assets/css/image-resize.css?v=20261212e">
 </head>
 <body class="tool-page">
   <header class="topbar" id="topbar"></header>
@@ -79,9 +79,22 @@
               </select>
             </div>
 
+            <div class="setting-group">
+              <label for="dpi-select">DPI</label>
+              <select id="dpi-select" aria-label="DPI">
+                <option value="" selected>不修改</option>
+                <option value="72">72</option>
+                <option value="96">96</option>
+                <option value="150">150</option>
+                <option value="300">300</option>
+                <option value="custom">自定义</option>
+              </select>
+              <input type="number" id="dpi-value" min="1" max="2400" placeholder="数值" inputmode="numeric" hidden>
+            </div>
+
             <button type="button" class="btn btn-primary run-btn" id="run" disabled>开始压缩</button>
           </div>
-          <p class="settings-hint">按大小压缩会尽量逼近目标值；按尺寸缩放时，宽高都填写会精确输出目标尺寸，只填一项则按原比例计算另一项。PNG 使用调色板压缩，需要保持原分辨率时可选择 JPG。</p>
+          <p class="settings-hint">按大小压缩会尽量逼近目标值；按尺寸缩放时，宽高都填写会精确输出目标尺寸，只填一项则按原比例计算另一项。PNG 使用调色板压缩，需要保持原分辨率时可选择 JPG。DPI 只写入 JPG/PNG/BMP 元数据，不改变像素。</p>
         </section>
 
         <section class="panel files-panel">
@@ -143,7 +156,7 @@
     <p style="padding:24px;text-align:center;color:#6b7280;">此工具需要启用 JavaScript 才能使用。</p>
   </noscript>
 
-  <script type="module" src="/assets/js/shell.js?v=20261212d"></script>
-  <script type="module" src="/assets/js/image-resize/app.js?v=20261212d"></script>
+  <script type="module" src="/assets/js/shell.js?v=20261212e"></script>
+  <script type="module" src="/assets/js/image-resize/app.js?v=20261212e"></script>
 </body>
 </html>
