@@ -106,15 +106,9 @@ function fitDimensions(width, height, options) {
 
   if (!targetWidth && !targetHeight) return { width, height };
 
-  if (!options.keepRatio) {
-    return { width: targetWidth || width, height: targetHeight || height };
-  }
+  // 宽高都填写时精确输出目标尺寸；只填一项时按原图比例计算另一项。
   if (targetWidth && targetHeight) {
-    const scale = Math.min(targetWidth / width, targetHeight / height);
-    return {
-      width: Math.max(1, Math.round(width * scale)),
-      height: Math.max(1, Math.round(height * scale)),
-    };
+    return { width: targetWidth, height: targetHeight };
   }
   if (targetWidth) {
     return { width: targetWidth, height: Math.max(1, Math.round((height * targetWidth) / width)) };
@@ -151,7 +145,7 @@ function replaceExtension(name, ext) {
 
 /**
  * 处理单张图片。
- * options: { mode: "size"|"dimensions", targetBytes, width, height, keepRatio, format: "original"|"jpg"|"png"|"webp"|"bmp" }
+ * options: { mode: "size"|"dimensions", targetBytes, width, height, format: "original"|"jpg"|"png"|"webp"|"bmp" }
  * 返回 { blob, name, width, height, mime, quality, unchanged }
  */
 export async function processImage(file, options) {

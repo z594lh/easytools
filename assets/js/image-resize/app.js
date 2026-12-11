@@ -16,7 +16,6 @@ const els = {
   sizeUnit: $("size-unit"),
   width: $("target-width"),
   height: $("target-height"),
-  keepRatio: $("keep-ratio"),
   format: $("format-select"),
   run: $("run"),
   dropzone: $("dropzone"),
@@ -300,7 +299,6 @@ function readOptions() {
     format,
     width: Number.isFinite(width) ? width : 0,
     height: Number.isFinite(height) ? height : 0,
-    keepRatio: els.keepRatio.checked,
   };
 }
 
@@ -315,7 +313,6 @@ function setBusy(value) {
   els.sizeUnit.disabled = value;
   els.width.disabled = value;
   els.height.disabled = value;
-  els.keepRatio.disabled = value;
   els.format.disabled = value;
   els.modeButtons.forEach((button) => {
     button.disabled = value;
